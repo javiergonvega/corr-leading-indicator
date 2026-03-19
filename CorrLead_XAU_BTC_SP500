@@ -1,0 +1,40 @@
+//@version=6
+indicator("Correlación XAUBTC vs SPX500USD Mejorado", shorttitle="Corr XAUBTC/SPX Mejorado", overlay=false)
+
+// Parámetros de entrada
+corrLength = input.int(20, title="Periodo de Correlación", minval=1)
+thHigh     = input.float(0.7, title="Umbral Alta Correlación", step=0.01)
+thLow      = input.float(-0.7, title="Umbral Baja Correlación", step=0.01)
+srcXAUBTC  = input.source(close, title="Fuente XAUBTC")
+srcSPX     = input.source(close, title="Fuente SPX500USD")
+
+// Solicitar datos de ambos símbolos en el mismo timeframe
+xaubtc_close = request.security("XAUBTC", timeframe.period, srcXAUBTC)
+spx_close    = request.security("SPX500USD", timeframe.period, srcSPX)
+
+// Calcular la correlación en el período definido
+corrValue = ta.correlation(xaubtc_close, spx_close, corrLength)
+
+// Graficar la correlación y los umbrales
+plot(corrValue, color=color.new(color.blue, 0), title="Correlación", linewidth=2)
+hline(0, color=color.gray, title="Línea 0")
+hline(thHigh, color=color.green, title="Umbral Alta")
+hline(thLow, color=color.red, title="Umbral Baja")
+
+// Label para indicar el estado de correlación
+var label corrLabel = label.new(bar_index, corrValue, "", style=label.style_label_right, color=color.new(color.blue, 80), textcolor=color.white, size=size.normal)
+label.set_xy(corrLabel, bar_index, corrValue)
+
+if corrValue >= thHigh
+    label.set_text(corrLabel, "Alta Correlación: " + str.tostring(corrValue, format.percent))
+    label.set_color(corrLabel, color.new(color.green, 0))
+else if corrValue <= thLow
+    label.set_text(corrLabel, "Baja Correlación: " + str.tostring(corrValue, format.percent))
+    label.set_color(corrLabel, color.new(color.red, 0))
+else
+    label.set_text(corrLabel, "Correlación: " + str.tostring(corrValue, format.percent))
+    label.set_color(corrLabel, color.new(color.blue, 0))
+
+// Alertas para condiciones de alta y baja correlación
+//alertcondition(corrValue >= thHigh, title="Alta Correlación", message="La correlación entre XAUBTC y SPX500USD es alta: " + str.tostring(corrValue, format.percent))
+//alertcondition(corrValue <= thLow, title="Baja Correlación", message="La correlación entre XAUBTC y SPX500USD es baja: " + str.tostring(corrValue, format.percent))
